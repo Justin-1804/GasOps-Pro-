@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GasOps Pro — Reports</title>
+  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon">⛽</div>
+        <div>
+          <h2>GasOps Pro</h2>
+          <span class="brand-tagline">Plant Operations Suite</span>
+        </div>
+      </div>
+
+      <div class="nav-group-label">OPERATIONS</div>
+      <nav class="sidebar-nav">
+        <a class="nav-item page-link" href="index.html"><span class="nav-icon">▦</span><span>Dashboard</span></a>
+        <a class="nav-item page-link" href="index.html"><span class="nav-icon">🔧</span><span>Work Orders</span></a>
+        <a class="nav-item page-link" href="index.html"><span class="nav-icon">⚠</span><span>Safety Checks</span></a>
+        <a class="nav-item page-link" href="index.html"><span class="nav-icon">📋</span><span>Shift Log</span></a>
+      </nav>
+
+      <div class="nav-group-label">MANAGEMENT</div>
+      <nav class="sidebar-nav">
+        <a class="nav-item page-link" href="schedule.html"><span class="nav-icon">📅</span><span>Schedule</span><span class="nav-ext">↗</span></a>
+        <a class="nav-item active" href="reports.html"><span class="nav-icon">📊</span><span>Reports</span></a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="plant-status">
+          <span class="status-dot"></span>
+          <span>Plant Status: <strong>ONLINE</strong></span>
+        </div>
+        <button class="theme-btn" id="themeToggle">
+          <span id="themeIcon">🌙</span> Toggle Theme
+        </button>
+      </div>
+    </aside>
+
+    <main class="main-content" id="mainContent">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="sidebar-toggle" id="menuBtn" onclick="openSidebar()">☰</button>
+          <div>
+            <h1>Reports & Documentation</h1>
+            <p class="topbar-sub">Generate, view and export plant operation reports</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div class="date-chip"><span id="currentDate"></span></div>
+        </div>
+      </header>
+
+      <!-- REPORT TABS -->
+      <div class="report-tabs">
+        <button class="rtab active" onclick="switchReport('summary',this)">📋 Shift Summary</button>
+        <button class="rtab" onclick="switchReport('maintenance',this)">🔧 Maintenance Log</button>
+        <button class="rtab" onclick="switchReport('safety',this)">⚠ Safety Report</button>
+        <button class="rtab" onclick="switchReport('readings',this)">📈 Readings History</button>
+        <button class="rtab" onclick="switchReport('incidents',this)">🚨 Incident Register</button>
+      </div>
+
+      <!-- SHIFT SUMMARY REPORT -->
+      <div class="report-section active" id="report-summary">
+        <div class="report-header-bar">
+          <div>
+            <div class="card-title">Daily Shift Summary Report</div>
+            <p class="topbar-sub">Auto-compiled from today's entries across all modules</p>
+          </div>
+          <div class="report-actions">
+            <button class="btn-outline" onclick="printReport('summary')">🖨 Print</button>
+            <button class="btn-add" onclick="exportReport('summary')">⬇ Export CSV</button>
+          </div>
+        </div>
+
+        <div class="report-meta-grid">
+          <div class="meta-box">
+            <div class="meta-label">Report Date</div>
+            <div class="meta-val" id="rptDate">—</div>
+          </div>
+          <div class="meta-box">
+            <div class="meta-label">Shift</div>
+            <div class="meta-val" id="rptShift">Day Shift</div>
+          </div>
+          <div class="meta-box">
+            <div class="meta-label">Gas Output</div>
+            <div class="meta-val" id="rptGas">—</div>
+          </div>
+          <div class="meta-box">
+            <div class="meta-label">Line Pressure</div>
+            <div class="meta-val" id="rptPressure">—</div>
+          </div>
+          <div class="meta-box">
+            <div class="meta-label">Separator Temp</div>
+            <div class="meta-val" id="rptTemp">—</div>
+          </div>
+          <div class="meta-box">
+            <div class="meta-label">Plant Status</div>
+            <div class="meta-val ok-text">ONLINE</div>
+          </div>
+        </div>
+
+        <div class="report-grid">
+          <div class="card">
+            <div class="card-title">Work Orders</div>
+            <div id="rptTaskList"><p class="empty-state">No work orders logged today.</p></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Safety Checks</div>
+            <div id="rptSafetyList"><p class="empty-state">No safety checks logged today.</p></div>
+          </div>
+          <div class="card full-span">
+            <div class="card-title">Shift Log Entries</div>
+            <div id="rptNoteList"><p class="empty-state">No log entries today.</p></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MAINTENANCE LOG -->
+      <div class="report-section" id="report-maintenance">
+        <div class="report-header-bar">
+          <div>
+            <div class="card-title">Maintenance Log</div>
+            <p class="topbar-sub">Record and track all maintenance activities</p>
+          </div>
+          <div class="report-actions">
+            <button class="btn-outline" onclick="printReport('maintenance')">🖨 Print</button>
+            <button class="btn-add" onclick="exportReport('maintenance')">⬇ Export CSV</button>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:20px">
+          <div class="card-title">Log Maintenance Entry</div>
+          <div class="input-row flex-wrap">
+            <input type="text" id="maint-equip" placeholder="Equipment / Tag number" style="flex:2;min-width:140px">
+            <select id="maint-type">
+              <option>Corrective</option>
+              <option>Preventive</option>
+              <option>Predictive</option>
+              <option>Emergency</option>
+            </select>
+            <input type="date" id="maint-date">
+            <input type="text" id="maint-tech" placeholder="Technician name">
+            <select id="maint-status">
+              <option>In Progress</option>
+              <option>Completed</option>
+              <option>Deferred</option>
+            </select>
+          </div>
+          <textarea id="maint-desc" placeholder="Describe the work performed, parts used, observations..." style="margin-top:10px;height:80px"></textarea>
+          <button class="btn-add" style="margin-top:10px" onclick="addMaintEntry()">+ Add Entry</button>
+        </div>
+        <div id="maintList" class="schedule-list"></div>
+      </div>
+
+      <!-- SAFETY REPORT -->
+      <div class="report-section" id="report-safety">
+        <div class="report-header-bar">
+          <div>
+            <div class="card-title">Safety Report</div>
+            <p class="topbar-sub">Safety compliance, near-misses and corrective actions</p>
+          </div>
+          <div class="report-actions">
+            <button class="btn-outline" onclick="printReport('safety')">🖨 Print</button>
+            <button class="btn-add" onclick="exportReport('safety')">⬇ Export CSV</button>
+          </div>
+        </div>
+
+        <div class="stat-row">
+          <div class="stat-card s-green"><span class="stat-num" id="safe-checks-done">0</span><span class="stat-label">Checks Completed</span></div>
+          <div class="stat-card s-amber"><span class="stat-num" id="safe-checks-pending">0</span><span class="stat-label">Checks Pending</span></div>
+          <div class="stat-card s-red"><span class="stat-num" id="safe-incidents">0</span><span class="stat-label">Incidents Logged</span></div>
+        </div>
+
+        <div class="card" style="margin-bottom:20px">
+          <div class="card-title">Log Near-Miss / Safety Observation</div>
+          <div class="input-row flex-wrap">
+            <input type="text" id="safe-title" placeholder="Brief description" style="flex:2;min-width:180px">
+            <select id="safe-type">
+              <option>Near-Miss</option>
+              <option>Unsafe Act</option>
+              <option>Unsafe Condition</option>
+              <option>First Aid</option>
+              <option>Lost Time Injury</option>
+            </select>
+            <input type="date" id="safe-date">
+          </div>
+          <textarea id="safe-desc" placeholder="Full description, location, root cause, immediate action taken..." style="margin-top:10px;height:80px"></textarea>
+          <input type="text" id="safe-action" placeholder="Corrective action required" style="margin-top:10px;width:100%">
+          <button class="btn-add" style="margin-top:10px" onclick="addSafetyEntry()">+ Log Entry</button>
+        </div>
+        <div id="safetyReportList" class="schedule-list"></div>
+      </div>
+
+      <!-- READINGS HISTORY -->
+      <div class="report-section" id="report-readings">
+        <div class="report-header-bar">
+          <div>
+            <div class="card-title">Plant Readings History</div>
+            <p class="topbar-sub">Historical log of all gas output, pressure and temperature entries</p>
+          </div>
+          <div class="report-actions">
+            <button class="btn-outline" onclick="printReport('readings')">🖨 Print</button>
+            <button class="btn-add" onclick="exportReport('readings')">⬇ Export CSV</button>
+          </div>
+        </div>
+        <div class="card">
+          <div id="readingsHistory">
+            <p class="empty-state">No readings saved yet. Log readings from the Dashboard.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- INCIDENT REGISTER -->
+      <div class="report-section" id="report-incidents">
+        <div class="report-header-bar">
+          <div>
+            <div class="card-title">Incident Register</div>
+            <p class="topbar-sub">Formal record of all incidents and non-conformances</p>
+          </div>
+          <div class="report-actions">
+            <button class="btn-outline" onclick="printReport('incidents')">🖨 Print</button>
+            <button class="btn-add" onclick="exportReport('incidents')">⬇ Export CSV</button>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:20px">
+          <div class="card-title">Register New Incident</div>
+          <div class="input-row flex-wrap">
+            <input type="text" id="inc-title" placeholder="Incident title" style="flex:2;min-width:180px">
+            <select id="inc-severity">
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+              <option value="critical">Critical</option>
+            </select>
+            <input type="date" id="inc-date">
+            <input type="text" id="inc-reporter" placeholder="Reported by">
+          </div>
+          <textarea id="inc-desc" placeholder="Full incident description, sequence of events, personnel involved..." style="margin-top:10px;height:80px"></textarea>
+          <div class="input-row flex-wrap" style="margin-top:10px">
+            <input type="text" id="inc-immediate" placeholder="Immediate action taken" style="flex:1;min-width:140px">
+            <input type="text" id="inc-corrective" placeholder="Corrective / Preventive action" style="flex:1;min-width:140px">
+            <select id="inc-status">
+              <option>Open</option>
+              <option>Under Investigation</option>
+              <option>Closed</option>
+            </select>
+          </div>
+          <button class="btn-add" style="margin-top:10px" onclick="addIncident()">+ Register Incident</button>
+        </div>
+        <div id="incidentList" class="schedule-list"></div>
+      </div>
+
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="reports.js"></script>
+</body>
+</html>

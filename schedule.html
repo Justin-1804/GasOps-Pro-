@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GasOps Pro — Schedule</title>
+  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon">⛽</div>
+        <div>
+          <h2>GasOps Pro</h2>
+          <span class="brand-tagline">Plant Operations Suite</span>
+        </div>
+      </div>
+
+      <div class="nav-group-label">OPERATIONS</div>
+      <nav class="sidebar-nav">
+        <a class="nav-item page-link" href="index.html">
+          <span class="nav-icon">▦</span><span>Dashboard</span>
+        </a>
+        <a class="nav-item page-link" href="index.html">
+          <span class="nav-icon">🔧</span><span>Work Orders</span>
+        </a>
+        <a class="nav-item page-link" href="index.html">
+          <span class="nav-icon">⚠</span><span>Safety Checks</span>
+        </a>
+        <a class="nav-item page-link" href="index.html">
+          <span class="nav-icon">📋</span><span>Shift Log</span>
+        </a>
+      </nav>
+
+      <div class="nav-group-label">MANAGEMENT</div>
+      <nav class="sidebar-nav">
+        <a class="nav-item active" href="schedule.html">
+          <span class="nav-icon">📅</span><span>Schedule</span>
+        </a>
+        <a class="nav-item page-link" href="reports.html">
+          <span class="nav-icon">📊</span><span>Reports</span>
+          <span class="nav-ext">↗</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="plant-status">
+          <span class="status-dot"></span>
+          <span>Plant Status: <strong>ONLINE</strong></span>
+        </div>
+        <button class="theme-btn" id="themeToggle">
+          <span id="themeIcon">🌙</span> Toggle Theme
+        </button>
+      </div>
+    </aside>
+
+    <main class="main-content" id="mainContent">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="sidebar-toggle" id="menuBtn" onclick="openSidebar()">☰</button>
+          <div>
+            <h1>Schedule</h1>
+            <p class="topbar-sub">Planned Maintenance &amp; Task Calendar</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div class="date-chip"><span id="currentDate"></span></div>
+        </div>
+      </header>
+
+      <!-- SCHEDULE STATS -->
+      <div class="stat-row">
+        <div class="stat-card"><span class="stat-num" id="sched-total">0</span><span class="stat-label">Total Scheduled</span></div>
+        <div class="stat-card s-green"><span class="stat-num" id="sched-done">0</span><span class="stat-label">Completed</span></div>
+        <div class="stat-card s-amber"><span class="stat-num" id="sched-upcoming">0</span><span class="stat-label">Upcoming (7 days)</span></div>
+        <div class="stat-card s-red"><span class="stat-num" id="sched-overdue">0</span><span class="stat-label">Overdue</span></div>
+      </div>
+
+      <!-- ADD SCHEDULED TASK -->
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-title">+ Schedule New Task</div>
+        <div class="sched-form">
+          <div class="input-row flex-wrap">
+            <input type="text" id="schedTitle" placeholder="Task title (e.g. Filter Replacement)" style="flex:3;min-width:200px">
+            <select id="schedType">
+              <option value="Preventive Maintenance">Preventive Maintenance</option>
+              <option value="Corrective Maintenance">Corrective Maintenance</option>
+              <option value="Inspection">Inspection</option>
+              <option value="Calibration">Calibration</option>
+              <option value="Shutdown">Planned Shutdown</option>
+              <option value="Statutory Compliance">Statutory Compliance</option>
+              <option value="Safety Drill">Safety Drill</option>
+            </select>
+          </div>
+          <div class="input-row flex-wrap">
+            <label class="field-label" style="flex:1">
+              Scheduled Date
+              <input type="date" id="schedDate">
+            </label>
+            <label class="field-label" style="flex:1">
+              Recurrence
+              <select id="schedRecurrence">
+                <option value="none">One-time</option>
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+                <option value="monthly">Monthly</option>
+                <option value="quarterly">Quarterly</option>
+                <option value="annually">Annually</option>
+              </select>
+            </label>
+            <label class="field-label" style="flex:1">
+              Assigned To
+              <input type="text" id="schedAssignee" placeholder="Engineer / Team name">
+            </label>
+            <label class="field-label" style="flex:1">
+              Priority
+              <select id="schedPriority">
+                <option value="low">Low</option>
+                <option value="medium" selected>Medium</option>
+                <option value="high">High</option>
+                <option value="critical">Critical</option>
+              </select>
+            </label>
+          </div>
+          <textarea id="schedDesc" placeholder="Task description, procedure reference, or notes..." style="height:70px"></textarea>
+          <button class="btn-add" onclick="addScheduled()">📅 Schedule Task</button>
+        </div>
+      </div>
+
+      <!-- SCHEDULE VIEW TOGGLE -->
+      <div class="view-toggle-row">
+        <div class="filter-row">
+          <button class="filter-btn active" onclick="filterSchedule('all',this)">All</button>
+          <button class="filter-btn" onclick="filterSchedule('upcoming',this)">Upcoming</button>
+          <button class="filter-btn" onclick="filterSchedule('overdue',this)">Overdue</button>
+          <button class="filter-btn" onclick="filterSchedule('completed',this)">Completed</button>
+        </div>
+        <div class="filter-row">
+          <button class="filter-btn active" id="viewList" onclick="setView('list',this)">☰ List</button>
+          <button class="filter-btn" id="viewCalendar" onclick="setView('calendar',this)">📅 Calendar</button>
+        </div>
+      </div>
+
+      <!-- LIST VIEW -->
+      <div id="listView">
+        <div id="scheduleList" class="schedule-list"></div>
+      </div>
+
+      <!-- CALENDAR VIEW -->
+      <div id="calendarView" style="display:none">
+        <div class="card">
+          <div class="cal-nav">
+            <button class="btn-icon" onclick="prevMonth()">‹</button>
+            <span class="cal-month" id="calMonthLabel"></span>
+            <button class="btn-icon" onclick="nextMonth()">›</button>
+          </div>
+          <div class="cal-grid" id="calGrid"></div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="schedule.js"></script>
+</body>
+</html>

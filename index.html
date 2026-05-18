@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GasOps Pro — Gas Processing Plant Management</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- ============================================================
+     MOBILE OVERLAY
+     ============================================================ -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="UI.closeSidebar()"></div>
+
+<!-- ============================================================
+     APP SHELL
+     ============================================================ -->
+<div class="app-shell">
+
+  <!-- ========================================================
+       SIDEBAR
+       ======================================================== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-logo">G</div>
+      <div class="brand-text">
+        <h1>GasOps Pro</h1>
+        <span>Gas Processing Plant</span>
+      </div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-label">Operations</div>
+      <div class="nav-item active" onclick="UI.navigate('dashboard', this)">
+        <span class="nav-icon">▦</span> Dashboard
+      </div>
+      <div class="nav-item" onclick="UI.navigate('compressors', this)">
+        <span class="nav-icon">⚙</span> Compressors
+      </div>
+      <div class="nav-item" onclick="UI.navigate('loading', this)">
+        <span class="nav-icon">🛢</span> Skid Loading
+      </div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-label">Personnel</div>
+      <div class="nav-item" onclick="UI.navigate('shifts', this)">
+        <span class="nav-icon">🕐</span> Shift Management
+      </div>
+      <div class="nav-item" onclick="UI.navigate('tasks', this)">
+        <span class="nav-icon">✓</span> Tasks &amp; Schedule
+        <span class="nav-badge warn" id="taskBadge">0</span>
+      </div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-label">Records</div>
+      <div class="nav-item" onclick="UI.navigate('reports', this)">
+        <span class="nav-icon">📊</span> Reports
+        <span class="nav-badge" id="alertBadge">0</span>
+      </div>
+      <div class="nav-item" onclick="UI.navigate('logs', this)">
+        <span class="nav-icon">📋</span> Operations Log
+      </div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-label">Reference</div>
+      <div class="nav-item" onclick="UI.navigate('manual', this)">
+        <span class="nav-icon">📖</span> Operations Manual
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="plant-status-bar">
+        <div class="pulse-dot"></div>
+        <div class="plant-status-text">
+          PLANT ONLINE
+          <span id="sidebarUptime">Runtime: loading…</span>
+        </div>
+      </div>
+      <div class="user-chip">
+        <div class="user-avatar" id="sidebarAvatar">JA</div>
+        <div class="user-info">
+          <strong id="sidebarUserName">John Adeyemi</strong>
+          <span id="sidebarUserRole" class="role-admin">Administrator</span>
+        </div>
+        <button class="logout-btn" onclick="UI.showModal('loginModal')" title="Switch User">⇄</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ========================================================
+       MAIN CONTENT
+       ======================================================== -->
+  <div class="main-content">
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <button class="sidebar-toggle" id="menuBtn" onclick="UI.openSidebar()">☰</button>
+      <div class="topbar-title">
+        <h2 id="pageTitle">Operations Dashboard</h2>
+        <p id="pageSubtitle">Real-time plant overview — <span id="currentShiftLabel">Day Shift</span></p>
+      </div>
+      <div class="topbar-controls">
+        <div class="topbar-time" id="liveTime">00:00:00</div>
+        <div class="shift-pill" id="shiftPill">Morning Shift</div>
+        <button class="icon-btn" onclick="UI.toggleTheme()" title="Toggle Theme" id="themeBtn">🌙</button>
+        <button class="icon-btn" onclick="UI.navigate('reports')" title="Alerts">
+          🚨<span class="notif-dot" id="alertDot" style="display:none"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- PAGE CONTENT -->
+    <div class="page-content">
+
+      <!-- ==================================================
+           PAGE: DASHBOARD
+           ================================================== -->
+      <div class="page active" id="page-dashboard">
+
+        <!-- KPI Row -->
+        <div class="grid-4 mb-20" id="kpiRow"></div>
+
+        <!-- Main Grid -->
+        <div class="grid-2 mb-20">
+          <!-- Gas Production Chart -->
+          <div class="card span-2">
+            <div class="card-header">
+              <div>
+                <h3>Gas Production — 24h Trend</h3>
+                <p>Total output in MCF/h over the last 24 hours</p>
+              </div>
+              <div class="flex gap-8">
+                <select class="form-control" style="width:auto;padding:5px 10px;font-size:12px" onchange="Charts.updateProductionRange(this.value)">
+                  <option value="24">Last 24h</option>
+                  <option value="7d">7 Days</option>
+                  <option value="30d">30 Days</option>
+                </select>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="chart-container" style="height:220px">
+                <canvas id="productionChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-3 mb-20">
+          <!-- Compressor Status -->
+          <div class="card">
+            <div class="card-header">
+              <h3>Compressor Status</h3>
+              <span class="badge ok">3 Running</span>
+            </div>
+            <div class="card-body" id="dashCompressorList" style="padding:0"></div>
+          </div>
+
+          <!-- Pressure & Temp -->
+          <div class="card">
+            <div class="card-header">
+              <h3>System Readings</h3>
+              <span class="text-xs text-muted" id="lastReadingTime">—</span>
+            </div>
+            <div class="card-body">
+              <div class="chart-container" style="height:160px">
+                <canvas id="pressureTempChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Active Alerts -->
+          <div class="card">
+            <div class="card-header">
+              <h3>Active Alerts</h3>
+              <button class="btn btn-ghost btn-sm" onclick="UI.navigate('reports')">View All</button>
+            </div>
+            <div id="activeAlertsList" style="max-height:220px;overflow-y:auto"></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- Today's Summary -->
+          <div class="card">
+            <div class="card-header">
+              <h3>Today's Production Summary</h3>
+              <span class="text-mono text-primary" id="todayDateLabel">—</span>
+            </div>
+            <div class="card-body" id="productionSummary"></div>
+          </div>
+
+          <!-- Current Shift Tasks -->
+          <div class="card">
+            <div class="card-header">
+              <h3>Shift Tasks</h3>
+              <button class="btn btn-primary btn-sm" onclick="UI.navigate('tasks')">Manage</button>
+            </div>
+            <div id="dashTaskList" style="max-height:220px;overflow-y:auto"></div>
+          </div>
+        </div>
+      </div><!-- /dashboard -->
+
+
+      <!-- ==================================================
+           PAGE: COMPRESSORS
+           ================================================== -->
+      <div class="page" id="page-compressors">
+        <div class="section-header">
+          <div class="section-header-left">
+            <h2>Compressor Monitoring</h2>
+            <p>Individual compressor performance, oil usage and historical data</p>
+          </div>
+          <div class="flex gap-8">
+            <button class="btn btn-ghost btn-sm" onclick="Compressors.addEntry()">+ Log Reading</button>
+            <button class="btn btn-primary btn-sm" onclick="Compressors.exportCSV()">⬇ Export</button>
+          </div>
+        </div>
+
+        <!-- Compressor Cards -->
+        <div class="grid-3 mb-20" id="compressorGrid"></div>
+
+        <!-- Charts -->
+        <div class="grid-2 mb-20">
+          <div class="card">
+            <div class="card-header">
+              <h3>Pressure Trend</h3>
+              <select class="form-control" style="width:auto;padding:5px 10px;font-size:12px" id="compChartSelect" onchange="Charts.updateCompChart()">
+                <option value="all">All Compressors</option>
+                <option value="C1">Compressor 1</option>
+                <option value="C2">Compressor 2</option>
+                <option value="C3">Compressor 3</option>
+                <option value="C4">Compressor 4</option>
+              </select>
+            </div>
+            <div class="card-body">
+              <div class="chart-container" style="height:200px">
+                <canvas id="compPressureChart"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h3>Temperature Trend</h3>
+            </div>
+            <div class="card-body">
+              <div class="chart-container" style="height:200px">
+                <canvas id="compTempChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Oil Consumption -->
+        <div class="card mb-20">
+          <div class="card-header">
+            <h3>Oil Consumption Tracking</h3>
+            <button class="btn btn-ghost btn-sm" onclick="Compressors.logOil()">+ Log Oil Usage</button>
+          </div>
+          <div class="card-body">
+            <div class="grid-4" id="oilTrackerGrid"></div>
+          </div>
+        </div>
+
+        <!-- History Table -->
+        <div class="card">
+          <div class="card-header">
+            <h3>Reading History</h3>
+            <div class="search-bar" style="width:220px">
+              <span class="search-icon">🔍</span>
+              <input class="search-input" placeholder="Search logs…" oninput="Compressors.filterLogs(this.value)">
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Timestamp</th><th>Compressor</th><th>Pressure (PSI)</th>
+                  <th>Temp (°C)</th><th>Power (kW)</th><th>Runtime</th><th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="compLogTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div><!-- /compressors -->
+
+
+      <!-- ==================================================
+           PAGE: SKID LOADING
+           ================================================== -->
+      <div class="page" id="page-loading">
+        <div class="section-header">
+          <div class="section-header-left">
+            <h2>Skid Loading Operations</h2>
+            <p>Record gas loading per skid — daily totals auto-calculated</p>
+          </div>
+          <div class="flex gap-8">
+            <button class="btn btn-primary btn-sm" onclick="Loading.openForm()">+ New Loading Entry</button>
+            <button class="btn btn-ghost btn-sm" onclick="Loading.exportCSV()">⬇ Export</button>
+          </div>
+        </div>
+
+        <!-- Daily Summary KPIs -->
+        <div class="grid-4 mb-20" id="loadingKPIs"></div>
+
+        <!-- Chart -->
+        <div class="grid-2 mb-20">
+          <div class="card">
+            <div class="card-header"><h3>Daily Gas Loaded (MCF)</h3></div>
+            <div class="card-body">
+              <div class="chart-container" style="height:200px">
+                <canvas id="loadingChart"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3>Pressure vs Temperature</h3></div>
+            <div class="card-body">
+              <div class="chart-container" style="height:200px">
+                <canvas id="loadingScatterChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Entries Table -->
+        <div class="card">
+          <div class="card-header">
+            <h3>Loading Records</h3>
+            <div class="flex gap-8 items-center">
+              <input type="date" class="form-control" style="width:auto;padding:5px 10px;font-size:12px" id="loadingDateFilter" onchange="Loading.filterByDate(this.value)">
+              <div class="search-bar" style="width:200px">
+                <span class="search-icon">🔍</span>
+                <input class="search-input" placeholder="Search…" oninput="Loading.filter(this.value)">
+              </div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date</th><th>Time</th><th>Skid ID</th><th>Pressure (PSI)</th>
+                  <th>Temp (°C)</th><th>Volume (MCF)</th><th>Operator</th><th>Shift</th><th></th>
+                </tr>
+              </thead>
+              <tbody id="loadingTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div><!-- /loading -->
+
+
+      <!-- ==================================================
+           PAGE: SHIFT MANAGEMENT
+           ================================================== -->
+      <div class="page" id="page-shifts">
+        <div class="section-header">
+          <div class="section-header-left">
+            <h2>Shift Management</h2>
+            <p>Three-shift daily operations — assign operators, log handovers</p>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="Shifts.openHandover()">📝 Log Handover</button>
+        </div>
+
+        <div class="shift-timeline mb-20" id="shiftTimeline"></div>
+
+        <div class="grid-3 mb-20" id="shiftCards"></div>
+
+        <!-- Handover Notes -->
+        <div class="card">
+          <div class="card-header">
+            <h3>Handover Notes History</h3>
+            <div class="search-bar" style="width:220px">
+              <span class="search-icon">🔍</span>
+              <input class="search-input" placeholder="Search handovers…" oninput="Shifts.filterHandovers(this.value)">
+            </div>
+          </div>
+          <div id="handoverList" style="max-height:340px;overflow-y:auto"></div>
+        </div>
+      </div><!-- /shifts -->
+
+
+      <!-- ==================================================
+           PAGE: TASKS & SCHEDULE
+           ================================================== -->
+      <div class="page" id="page-tasks">
+        <div class="section-header">
+          <div class="section-header-left">
+            <h2>Tasks &amp; Maintenance Schedule</h2>
+            <p>Assign, track and schedule operational and maintenance tasks</p>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="Tasks.openForm()">+ New Task</button>
+        </div>
+
+        <!-- Stats -->
+        <div class="grid-4 mb-20" id="taskStats"></div>
+
+        <div class="grid-2 mb-20">
+          <!-- Task List -->
+          <div class="card">
+            <div class="card-header">
+              <h3>Active Tasks</h3>
+              <div class="flex gap-8">
+                <select class="form-control" style="width:auto;padding:5px 10px;font-size:12px" onchange="Tasks.filter(this.value)">
+                  <option value="all">All</option>
+                  <option value="open">Open</option>
+                  <option value="in-progress">In Progress</option>
+                  <option value="done">Completed</option>
+                  <option value="overdue">Overdue</option>
+                </select>
+              </div>
+            </div>
+            <div id="taskListBody" style="max-height:480px;overflow-y:auto"></div>
+          </div>
+
+          <!-- Calendar -->
+          <div class="card">
+            <div class="card-header">
+              <h3>Maintenance Calendar</h3>
+              <div class="flex gap-8">
+                <button class="btn btn-ghost btn-sm" onclick="Tasks.prevMonth()">‹</button>
+                <span id="calMonthLabel" style="font-size:13px;font-weight:700;color:var(--text-primary)"></span>
+                <button class="btn btn-ghost btn-sm" onclick="Tasks.nextMonth()">›</button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="cal-grid" id="calGrid"></div>
+            </div>
+          </div>
+        </div>
+      </div><!-- /tasks -->
+
+
+      <!-- ==================================================
+           PAGE: REPORTS
+           ================================================== -->
+      <div class="page" id="page-reports">
+        <div class="section-header">
+          <div class="section-header-left">
+            <h2>Reports &amp; Incident Register</h2>
+            <p>Emergency logs, technical reports and auto-generated daily reports</p>
+          </div>
+          <div class="flex gap-8">
+            <button class="btn btn-danger btn-sm" onclick="Reports.logIncident()">🚨 Log Incident</button>
+            <button class="btn btn-ghost btn-sm" onclick="Reports.exportAll()">⬇ Export PDF</button>
+          </div>
+        </div>
+
+        <!-- Report tabs -->
+        <div class="flex gap-8 mb-16" id="reportTabs">
+          <button class="btn btn-primary btn-sm" onclick="Reports.switchTab('incidents',this)">Incidents</button>
+          <button class="btn btn-ghost btn-sm" onclick="Reports.switchTab('technical',this)">Technical</button>
+          <button class="btn btn-ghost btn-sm" onclick="Reports.switchTab('daily',this)">Daily Report</button>
+        </div>
+
+        <div id="reportContent"></div>
+      </div><!-- /reports -->
+
+
+      <!-- ==================================================
+           PAGE: OPERATIONS LOG
+           ================================================== -->
+      <div class="page" id="page-logs">
+        <div class="section-header">
+          <div class="section-header-left">
+            <h2>Operations Log</h2>
+            <p>All plant activity — filterable, searchable, timestamped</p>
+          </div>
+          <div class="flex gap-8">
+            <button class="btn btn-ghost btn-sm" onclick="Logs.exportCSV()">⬇ Export CSV</button>
+          </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="card mb-16">
+          <div class="card-body">
+            <div class="form-row col-4">
+              <div class="form-group" style="margin-bottom:0">
+                <label class="form-label">From Date</label>
+                <input type="date" class="form-control" id="logFrom">
+              </div>
+              <div class="form-group" style="margin-bottom:0">
+                <label class="form-label">To Date</label>
+                <input type="date" class="form-control" id="logTo">
+              </div>
+              <div class="form-group" style="margin-bottom:0">
+                <label class="form-label">Category</label>
+                <select class="form-control" id="logCategory">
+                  <option value="">All</option>
+                  <option>Reading</option><option>Incident</option>
+                  <option>Task</option><option>Handover</option><option>Loading</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom:0">
+                <label class="form-label">Search</label>
+                <input type="text" class="form-control" id="logSearch" placeholder="Keyword…">
+              </div>
+            </div>
+            <div class="flex gap-8" style="margin-top:12px">
+              <button class="btn btn-primary btn-sm" onclick="Logs.applyFilter()">Apply Filter</button>
+              <button class="btn btn-ghost btn-sm" onclick="Logs.resetFilter()">Reset</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Timestamp</th><th>Category</th><th>Shift</th><th>Operator</th><th>Description</th><th>Ref</th>
+                </tr>
+              </thead>
+              <tbody id="logTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div><!-- /logs -->
+
+
+      <!-- ==================================================
+           PAGE: OPERATIONS MANUAL
+           ================================================== -->
+      <div class="page" id="page-manual">
+        <div class="section-header">
+          <div class="section-header-left">
+            <h2>Operations Manual</h2>
+            <p>Standard Operating Procedures — categorized by equipment and process</p>
+          </div>
+          <div class="search-bar" style="width:260px">
+            <span class="search-icon">🔍</span>
+            <input class="search-input" placeholder="Search procedures…" oninput="Manual.search(this.value)">
+          </div>
+        </div>
+
+        <div class="grid-4 mb-20" id="sopGrid"></div>
+
+        <div id="sopDetail" style="display:none"></div>
+      </div><!-- /manual -->
+
+    </div><!-- /page-content -->
+  </div><!-- /main-content -->
+</div><!-- /app-shell -->
+
+<!-- ============================================================
+     MODALS
+     ============================================================ -->
+
+<!-- Login / User Switch -->
+<div class="modal-overlay" id="loginModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Sign In / Switch User</h3>
+      <button class="modal-close" onclick="UI.closeModal('loginModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Name</label>
+        <input class="form-control" id="loginName" placeholder="Full name">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Role</label>
+        <select class="form-control" id="loginRole">
+          <option value="Administrator">Administrator</option>
+          <option value="Supervisor">Supervisor</option>
+          <option value="Operator">Operator</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Shift</label>
+        <select class="form-control" id="loginShift">
+          <option value="morning">Morning (08:00–14:00)</option>
+          <option value="afternoon">Afternoon (14:00–21:00)</option>
+          <option value="night">Night (21:00–08:00)</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="UI.closeModal('loginModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="Auth.login()">Sign In</button>
+    </div>
+  </div>
+</div>
+
+<!-- Task Form -->
+<div class="modal-overlay" id="taskModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>New Task / Work Order</h3>
+      <button class="modal-close" onclick="UI.closeModal('taskModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Task Title</label>
+        <input class="form-control" id="taskTitle" placeholder="e.g. Replace compressor filter">
+      </div>
+      <div class="form-row">
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Category</label>
+          <select class="form-control" id="taskCategory">
+            <option>Maintenance</option><option>Inspection</option>
+            <option>Operations</option><option>Safety</option><option>Emergency</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Priority</label>
+          <select class="form-control" id="taskPriority">
+            <option value="low">Low</option>
+            <option value="medium" selected>Medium</option>
+            <option value="high">High</option>
+            <option value="critical">Critical</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row" style="margin-top:14px">
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Assigned To</label>
+          <input class="form-control" id="taskAssignee" placeholder="Operator name">
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Due Date</label>
+          <input type="date" class="form-control" id="taskDue">
+        </div>
+      </div>
+      <div class="form-group" style="margin-top:14px">
+        <label class="form-label">Description</label>
+        <textarea class="form-control" id="taskDesc" placeholder="Task details…"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="UI.closeModal('taskModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="Tasks.save()">Save Task</button>
+    </div>
+  </div>
+</div>
+
+<!-- Loading Entry Form -->
+<div class="modal-overlay" id="loadingModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>New Skid Loading Entry</h3>
+      <button class="modal-close" onclick="UI.closeModal('loadingModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Skid ID</label>
+          <select class="form-control" id="loadSkid">
+            <option>SKID-01</option><option>SKID-02</option>
+            <option>SKID-03</option><option>SKID-04</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Loading Time</label>
+          <input type="time" class="form-control" id="loadTime">
+        </div>
+      </div>
+      <div class="form-row col-3" style="margin-top:14px">
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Pressure (PSI)</label>
+          <input type="number" class="form-control" id="loadPressure" placeholder="0.0">
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Temperature (°C)</label>
+          <input type="number" class="form-control" id="loadTemp" placeholder="0.0">
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Volume (MCF)</label>
+          <input type="number" class="form-control" id="loadVolume" placeholder="0.0">
+        </div>
+      </div>
+      <div class="form-group" style="margin-top:14px">
+        <label class="form-label">Notes</label>
+        <textarea class="form-control" id="loadNotes" placeholder="Optional notes…" style="min-height:60px"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="UI.closeModal('loadingModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="Loading.save()">Save Entry</button>
+    </div>
+  </div>
+</div>
+
+<!-- Incident/Report Form -->
+<div class="modal-overlay" id="incidentModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Log Incident / Report</h3>
+      <button class="modal-close" onclick="UI.closeModal('incidentModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Report Type</label>
+          <select class="form-control" id="incType">
+            <option value="emergency">Emergency</option>
+            <option value="technical">Technical / Fault</option>
+            <option value="maintenance">Maintenance</option>
+            <option value="inspection">Inspection</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Severity</label>
+          <select class="form-control" id="incSeverity">
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+            <option value="critical">Critical</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group" style="margin-top:14px">
+        <label class="form-label">Title</label>
+        <input class="form-control" id="incTitle" placeholder="Brief description">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Full Description</label>
+        <textarea class="form-control" id="incDesc" placeholder="Describe the event, location, immediate action taken…"></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Equipment Affected</label>
+          <input class="form-control" id="incEquip" placeholder="e.g. Compressor 2">
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Corrective Action</label>
+          <input class="form-control" id="incAction" placeholder="Action taken or planned">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="UI.closeModal('incidentModal')">Cancel</button>
+      <button class="btn btn-danger" onclick="Reports.save()">Submit Report</button>
+    </div>
+  </div>
+</div>
+
+<!-- Handover Modal -->
+<div class="modal-overlay" id="handoverModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Shift Handover Notes</h3>
+      <button class="modal-close" onclick="UI.closeModal('handoverModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Outgoing Shift</label>
+          <select class="form-control" id="hoFromShift">
+            <option value="morning">Morning</option>
+            <option value="afternoon">Afternoon</option>
+            <option value="night">Night</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Incoming Operator</label>
+          <input class="form-control" id="hoIncoming" placeholder="Name of incoming operator">
+        </div>
+      </div>
+      <div class="form-group" style="margin-top:14px">
+        <label class="form-label">Plant Condition Summary</label>
+        <textarea class="form-control" id="hoCondition" placeholder="Overall plant status, any abnormalities…"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Pending Actions / Issues</label>
+        <textarea class="form-control" id="hoPending" placeholder="Tasks left pending, ongoing issues…"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Readings at Handover</label>
+        <textarea class="form-control" id="hoReadings" placeholder="Gas output, pressures, temperatures…" style="min-height:60px"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="UI.closeModal('handoverModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="Shifts.saveHandover()">Submit Handover</button>
+    </div>
+  </div>
+</div>
+
+<!-- Compressor Reading Modal -->
+<div class="modal-overlay" id="compReadingModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Log Compressor Reading</h3>
+      <button class="modal-close" onclick="UI.closeModal('compReadingModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Compressor</label>
+          <select class="form-control" id="crComp">
+            <option value="C1">Compressor 1</option>
+            <option value="C2">Compressor 2</option>
+            <option value="C3">Compressor 3</option>
+            <option value="C4">Compressor 4</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Status</label>
+          <select class="form-control" id="crStatus">
+            <option value="running">Running</option>
+            <option value="standby">Standby</option>
+            <option value="shutdown">Shutdown</option>
+            <option value="fault">Fault</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row col-3" style="margin-top:14px">
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Suction (PSI)</label>
+          <input type="number" class="form-control" id="crSuction" placeholder="0">
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Discharge (PSI)</label>
+          <input type="number" class="form-control" id="crDischarge" placeholder="0">
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Temperature (°C)</label>
+          <input type="number" class="form-control" id="crTemp" placeholder="0">
+        </div>
+      </div>
+      <div class="form-row" style="margin-top:14px">
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Power (kW)</label>
+          <input type="number" class="form-control" id="crPower" placeholder="0">
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Runtime (hrs today)</label>
+          <input type="number" class="form-control" id="crRuntime" placeholder="0">
+        </div>
+      </div>
+      <div class="form-group" style="margin-top:14px">
+        <label class="form-label">Notes</label>
+        <input class="form-control" id="crNotes" placeholder="Observations…">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="UI.closeModal('compReadingModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="Compressors.saveReading()">Save Reading</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     TOAST CONTAINER
+     ============================================================ -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
